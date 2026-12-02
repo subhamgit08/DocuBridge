@@ -1,0 +1,77 @@
+# Environment variables & Secrets (CRITICAL for APIs)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+secrets/
+config/local.*
+
+# Logs & Runtime data
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Local Databases & Caches
+*.sqlite
+*.sqlite3
+*.db
+.cache/
+.redis/
+dump.rdb
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+.pytest_cache/
+htmlcov/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Node.js / Express / NestJS ---
+node_modules/
+dist/
+build/
+.next/
+
+# --- Python / FastAPI / Django / Flask ---
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.Python
+pip-wheel-metadata/
+
+# --- Java / Spring Boot ---
+target/
+*.jar
+*.war
+*.class
+.gradle/
+build/
+
+# --- Go ---
+bin/
+*.exe
+*.test
+*.out
+vendor/
+
+
+storage/
+*.pdf
