@@ -102,33 +102,33 @@ VITE_API_BASE_URL=http://localhost:5000
 ## Use the client SDK
 
 [`sdk/`](sdk) contains a single-file ES module that wraps both
-document endpoints in one object:
+document operations in one object:
 
 ```js
 import fs from "node:fs/promises";
 import { DocuBridge } from "docubridge-client";
 
-const db = new DocuBridge({
+const db = await DocuBridge.create({
   apiKey: process.env.DOCUBRIDGE_KEY_ID,
   apiSecret: process.env.DOCUBRIDGE_KEY_SECRET
 });
 
-const { pdf, filename } = await db.generatePdf({
+const { pdf, filename } = await db.jsonToPdf({
   document: { companyName: "Northwind Finance", title: "Summary" },
   data: [{ key: "Invoice No", value: "INV-2026-0042" }]
 });
 
 await fs.writeFile(filename, pdf);
 
-const result = await db.extractPdf(await fs.readFile(filename), {
+const result = await db.pdfToJson(await fs.readFile(filename), {
   filename
 });
 ```
 
-Install it with `npm install /path/to/DocuBridge/sdk` or copy
-[`sdk/docubridge.mjs`](sdk/docubridge.mjs) into your project. The full
-walkthrough — account, key creation, generation, extraction, errors and
-key rotation — is in the [user guide](docs/USER_GUIDE.md).
+Install it with `npm install docubridge-client` (published package) or
+copy [`sdk/docubridge.mjs`](sdk/docubridge.mjs) into your project. The
+full walkthrough — account, key creation, generation, extraction,
+errors and key rotation — is in the [user guide](docs/USER_GUIDE.md).
 
 ## How authentication works
 

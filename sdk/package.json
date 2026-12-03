@@ -1,7 +1,7 @@
 {
   "name": "docubridge-client",
-  "version": "1.0.0",
-  "description": "JavaScript client for the DocuBridge PDF API",
+  "version": "0.2.0",
+  "description": "JavaScript client for the DocuBridge PDF generation and extraction API",
   "type": "module",
   "main": "./docubridge.mjs",
   "types": "./docubridge.d.ts",
@@ -11,11 +11,27 @@
       "import": "./docubridge.mjs"
     }
   },
-  "files": [
-    "docubridge.mjs",
-    "docubridge.d.ts"
+  "files": ["docubridge.mjs", "docubridge.d.ts"],
+  "keywords": [
+    "docubridge",
+    "pdf",
+    "pdf-generation",
+    "pdf-extraction",
+    "ocr",
+    "json",
+    "api-client"
   ],
-  "engines": {
-    "node": ">=18"
-  }
+  "author": "Subham Das <subham08.dev@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/subhamgit08/DocuBridge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/subhamgit08/DocuBridge.git",
+    "directory": "sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/subhamgit08/DocuBridge/issues"
+  },
+  "engines": { "node": ">=18" },
+  "publishConfig": { "access": "public" }
 }

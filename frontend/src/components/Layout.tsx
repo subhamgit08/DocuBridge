@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 
-import { API_BASE, checkHealth } from "../lib/api";
+import { checkHealth } from "../lib/api";
 import type { HealthStatus } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCredentials } from "../lib/credentials";
@@ -153,8 +153,8 @@ export function Layout({ children }: { children: ReactNode }) {
 
         <div className="sidebar-foot">
           <div className="sidebar-card">
-            <span className="sidebar-card-label">Endpoint</span>
-            <code className="sidebar-url">{API_BASE}</code>
+            <span className="sidebar-card-label">Service</span>
+            <code className="sidebar-url">Document API</code>
             <div className="sidebar-card-foot">
               <span
                 className={

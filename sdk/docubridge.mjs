@@ -28,8 +28,30 @@ export class DocuBridge {
     }
   }
 
+  /**
+   * Create a client and verify the key pair before resolving.
+   */
+  static async create(options) {
+    const client = new DocuBridge(options);
+
+    await client.verify();
+
+    return client;
+  }
+
   async getHealth() {
     const response = await this.fetch(`${this.baseUrl}/api/health`);
+
+    return parseJson(response);
+  }
+
+  /**
+   * Check that the configured key pair is valid.
+   */
+  async verify() {
+    const response = await this.fetch(`${this.baseUrl}/api/v1/auth/key`, {
+      headers: this.authHeaders()
+    });
 
     return parseJson(response);
   }
@@ -70,6 +92,13 @@ export class DocuBridge {
         "document.pdf",
       contentType
     };
+  }
+
+  /**
+   * Alias for `generatePdf()`.
+   */
+  async jsonToPdf(input) {
+    return this.generatePdf(input);
   }
 
   /**
@@ -116,6 +145,13 @@ export class DocuBridge {
     const payload = await parseJson(response);
 
     return payload.result;
+  }
+
+  /**
+   * Alias for `extractPdf()`.
+   */
+  async pdfToJson(file, options) {
+    return this.extractPdf(file, options);
   }
 
   authHeaders() {

@@ -7,50 +7,34 @@ key pair, and call two operations through the JavaScript client:
 - **Generate a PDF** from JSON key-value data.
 - **Extract key-value pairs** from a digital or scanned PDF.
 
-Implementers who need every field, status code and raw endpoint can use
-the [API reference](./API.md) or the in-app `/docs` page.
+This guide uses the published **`docubridge-client`** package. You do
+not need to know how requests are transported — install the client,
+create it with your key pair, and call its methods.
 
 ---
 
 ## 1. Create an account
 
-Open the console and choose **Create account**:
-
-```
-http://localhost:5173/login
-```
-
-Enter your name, email and a password of at least 8 characters. The
-console signs you in immediately with a session that lasts 7 days.
+Open the console and choose **Create account**. Enter your name, email
+and a password of at least 8 characters. The console signs you in
+immediately with a session that lasts 7 days.
 
 > Sessions are stored in an httpOnly cookie. Signing out ends the
 > session on the server.
-
-If you are calling the account API directly:
-
-```bash
-curl -c cookies.txt -X POST "http://localhost:5000/api/v1/auth/signup" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Finance Ops",
-    "email": "ops@example.com",
-    "password": "a-long-password"
-  }'
-```
 
 ---
 
 ## 2. Create an API key pair
 
-Document endpoints do not use the session cookie — they use an API key
-pair. In the console, open **API keys** → **Create key**, give it a
-label such as `Payment service`, and copy the secret.
+The client authenticates with an API key pair. In the console, open
+**API keys** → **Create key**, give it a label such as
+`Payment service`, and copy the secret.
 
 You get two values:
 
 | Value | Example | Where it belongs |
 | --- | --- | --- |
-| Key ID | `db_live_9f3c1a7b...` | Headers, logs, dashboards |
+| Key ID | `db_live_9f3c1a7b...` | Client options, logs, dashboards |
 | Secret | `dbsk_Kt9n2vQpLx8R...` | Server-side secret storage only |
 
 The secret is shown **once**. Only a SHA-256 hash is stored, so it
@@ -66,56 +50,54 @@ DOCUBRIDGE_KEY_SECRET=dbsk_Kt9n2vQpLx8R...
 ```
 
 > Never put the secret in browser code, mobile apps, public repos or
-> logs. Anyone with the secret can call the API as you until the key is
-> revoked.
+> logs. Anyone with the secret can use the service as you until the key
+> is revoked.
 
 ---
 
 ## 3. Install the client
 
-The client is a single dependency-free ES module in [`sdk/`](../sdk).
+The client is published to npm as **`docubridge-client`**:
 
 ```bash
-# Install from a local checkout of this repository
-npm install /path/to/DocuBridge/sdk
+npm install docubridge-client
 ```
 
-Or copy `sdk/docubridge.mjs` into your project and import it by path.
-It runs on Node.js 18+ and in any runtime with `fetch`, `FormData` and
-`Blob`.
+It is a dependency-free ES module that runs on Node.js 18+ (or any
+runtime with `fetch`, `FormData` and `Blob`) and ships its own
+TypeScript types.
 
-Create the client once and reuse it:
+Import the class and create the client once. `DocuBridge.create()`
+verifies the key pair before it resolves:
 
 ```js
 import { DocuBridge } from "docubridge-client";
 
-const db = new DocuBridge({
+const db = await DocuBridge.create({
   apiKey: process.env.DOCUBRIDGE_KEY_ID,
   apiSecret: process.env.DOCUBRIDGE_KEY_SECRET
 });
 ```
 
-To point at another host, pass `baseUrl`:
+An invalid or revoked pair rejects immediately with
+`DocuBridgeError`. If you prefer to defer the check, use
+`new DocuBridge(options)` instead and call `db.verify()` when ready.
 
-```js
-const db = new DocuBridge({
-  apiKey: process.env.DOCUBRIDGE_KEY_ID,
-  apiSecret: process.env.DOCUBRIDGE_KEY_SECRET,
-  baseUrl: "https://docubridge.example.com"
-});
-```
+Reuse the `db` object for every call. It also exposes:
+- `db.verify()` — re-check the key pair.
+- `db.getHealth()` — check that the service is reachable.
 
 ---
 
 ## 4. Generate a PDF
 
 Pass a document header and a list of rows. You receive the PDF bytes and
-the filename the API assigned.
+the filename assigned by the service.
 
 ```js
 import fs from "node:fs/promises";
 
-const { pdf, filename } = await db.generatePdf({
+const { pdf, filename } = await db.jsonToPdf({
   document: {
     companyName: "Northwind Finance",
     title: "Vendor Payment Summary",
@@ -159,7 +141,7 @@ import fs from "node:fs/promises";
 
 const file = await fs.readFile("statement.pdf");
 
-const result = await db.extractPdf(file, { filename: "statement.pdf" });
+const result = await db.pdfToJson(file, { filename: "statement.pdf" });
 
 console.log(result.extractionMethod); // "pdf-text" | "ocr" | "mixed"
 console.log(result.totalPairs);
@@ -199,7 +181,7 @@ HTTP status, the API error code and the full response payload.
 import { DocuBridgeError } from "docubridge-client";
 
 try {
-  const { pdf } = await db.generatePdf(input);
+  const { pdf } = await db.jsonToPdf(input);
   await fs.writeFile("output.pdf", pdf);
 } catch (error) {
   if (error instanceof DocuBridgeError) {
@@ -221,13 +203,13 @@ try {
 | Status | Code | What to do |
 | --- | --- | --- |
 | 400 | `validation` | Fix the fields listed in `error.payload.errors` |
-| 401 | `MISSING_CREDENTIALS` | Send both key headers |
+| 401 | `MISSING_CREDENTIALS` | Pass both `apiKey` and `apiSecret` |
 | 401 | `INVALID_CREDENTIALS` | Check the key ID and secret |
 | 403 | `KEY_REVOKED` | Create a new key pair |
 | 413 | `LIMIT_FILE_SIZE` | Upload a PDF under 15 MB |
-| 503 | `AUTH_UNAVAILABLE` | Server is missing MongoDB; retry later |
+| 503 | `AUTH_UNAVAILABLE` | Service cannot verify keys; retry later |
 
-A quick connectivity check:
+A quick reachability check:
 
 ```js
 await db.getHealth(); // { success: true, message: "DocuBridge API is running" }
@@ -239,8 +221,7 @@ await db.getHealth(); // { success: true, message: "DocuBridge API is running" }
 
 - **Rotate** keys by creating a new pair, deploying it, then revoking
   the old one.
-- **Revoke** a key in the console or with
-  `DELETE /api/v1/keys/:keyId`. Revocation is immediate.
+- **Revoke** a key in the console. Revocation is immediate.
 - **Scope** keys per environment (`staging`, `production`) so one can be
   revoked without touching the other.
 - **Monitor** `lastUsedAt` in the console to confirm a key is in use.
@@ -249,52 +230,21 @@ await db.getHealth(); // { success: true, message: "DocuBridge API is running" }
 
 ---
 
-## 8. Raw HTTP
-
-The SDK is a thin wrapper over two endpoints. If you cannot use it,
-call them directly:
-
-```bash
-curl -X POST "http://localhost:5000/api/v1/documents/generate" \
-  -H "Content-Type: application/json" \
-  -H "x-api-key: $DOCUBRIDGE_KEY_ID" \
-  -H "x-api-secret: $DOCUBRIDGE_KEY_SECRET" \
-  -d '{
-    "document": { "companyName": "Northwind Finance", "title": "Summary" },
-    "data": [{ "key": "Invoice No", "value": "INV-2026-0042" }]
-  }' \
-  --output summary.pdf
-```
-
-```bash
-curl -X POST "http://localhost:5000/api/v1/documents/extract" \
-  -H "x-api-key: $DOCUBRIDGE_KEY_ID" \
-  -H "x-api-secret: $DOCUBRIDGE_KEY_SECRET" \
-  -F "pdf=@./summary.pdf"
-```
-
-Every endpoint, response shape and limit is documented in
-[`API.md`](./API.md) and [`openapi.yaml`](./openapi.yaml).
-
----
-
-## 9. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `401 MISSING_CREDENTIALS` | Headers not sent | Pass both `apiKey` and `apiSecret` to the client |
+| `401 MISSING_CREDENTIALS` | Client created without both values | Pass both `apiKey` and `apiSecret` |
 | `401 INVALID_CREDENTIALS` | Wrong key ID or secret | Copy the values again from your secret store |
 | `403 KEY_REVOKED` | Key rotated or revoked | Deploy a new key pair |
 | `400 validation` | Missing header fields or > 500 rows | Check `error.payload.errors` |
 | `413 LIMIT_FILE_SIZE` | PDF over 15 MB | Split or compress the PDF |
 | Extraction returns few pairs | No clear label/value columns | Use a PDF with aligned columns |
-| `503 AUTH_UNAVAILABLE` | Server missing MongoDB | Retry once the service is healthy |
+| `503 AUTH_UNAVAILABLE` | Service temporarily cannot verify keys | Retry once it is healthy |
 
 ---
 
 ## Reference
 
-- API reference: [`API.md`](./API.md)
-- OpenAPI spec: [`openapi.yaml`](./openapi.yaml)
-- In-app reference: `/docs` in the console
+- SDK guide: `/docs` in the console
 - SDK source: [`sdk/docubridge.mjs`](../sdk/docubridge.mjs)

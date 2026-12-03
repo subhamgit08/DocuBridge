@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { Badge } from "../components/Badge";
 import { CodeTabs } from "../components/CodeTabs";
 import { Icon } from "../components/icons";
-import { API_BASE } from "../lib/api";
 import { useCredentials } from "../lib/credentials";
 import { maskKeyId } from "../lib/format";
 
@@ -16,33 +15,30 @@ const PREVIEW_ROWS: [string, string][] = [
 
 const QUICKSTART_TABS = [
   {
-    label: "cURL",
-    code: `curl -X POST "${API_BASE}/api/v1/documents/generate" \\
-  -H "Content-Type: application/json" \\
-  -H "x-api-key: $DOCUBRIDGE_KEY_ID" \\
-  -H "x-api-secret: $DOCUBRIDGE_KEY_SECRET" \\
-  --data @payload.json \\
-  --output payment-summary.pdf`
+    label: "Create client",
+    code: `import { DocuBridge } from "docubridge-client";
+
+const db = await DocuBridge.create({
+  apiKey: process.env.DOCUBRIDGE_KEY_ID,
+  apiSecret: process.env.DOCUBRIDGE_KEY_SECRET
+});`
   },
   {
-    label: "Node.js",
-    code: `const response = await fetch(
-  "${API_BASE}/api/v1/documents/generate",
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": process.env.DOCUBRIDGE_KEY_ID,
-      "x-api-secret": process.env.DOCUBRIDGE_KEY_SECRET
-    },
-    body: JSON.stringify({
-      document: { companyName, title },
-      data: [{ key: "Invoice No", value: "INV-2026-0042" }]
-    })
-  }
-);
+    label: "Generate",
+    code: `const { pdf, filename } = await db.jsonToPdf({
+  document: { companyName, title },
+  data: [{ key: "Invoice No", value: "INV-2026-0042" }]
+});
 
-const pdf = await response.arrayBuffer();`
+await fs.writeFile(filename, pdf);`
+  },
+  {
+    label: "Extract",
+    code: `const result = await db.pdfToJson(file, {
+  filename: "statement.pdf"
+});
+
+console.log(result.data);`
   }
 ];
 
@@ -126,11 +122,9 @@ export function Overview() {
 
       <section className="stat-grid">
         <div className="card stat">
-          <span className="eyebrow">API base</span>
-          <div className="stat-value mono">
-            {API_BASE.replace(/^https?:\/\//, "")}
-          </div>
-          <span className="stat-note">REST · JSON + multipart</span>
+          <span className="eyebrow">SDK</span>
+          <div className="stat-value mono">docubridge-client</div>
+          <span className="stat-note">JavaScript · TypeScript</span>
         </div>
 
         <div className="card stat">
@@ -151,11 +145,9 @@ export function Overview() {
         </div>
 
         <div className="card stat">
-          <span className="eyebrow">Core endpoints</span>
+          <span className="eyebrow">Methods</span>
           <div className="stat-value">2</div>
-          <span className="stat-note">
-            Generate PDF · Extract JSON
-          </span>
+          <span className="stat-note">jsonToPdf · pdfToJson</span>
         </div>
       </section>
 
@@ -164,8 +156,8 @@ export function Overview() {
           <div>
             <h2 className="section-title">One bridge, two directions</h2>
             <p className="section-sub">
-              Test both endpoints from this console before wiring them
-              into your own systems.
+              Test both operations from this console before wiring
+              them into your own systems.
             </p>
           </div>
         </div>
@@ -188,7 +180,7 @@ export function Overview() {
               </p>
 
               <code className="tool-code">
-                POST /api/v1/documents/generate
+                db.jsonToPdf({"{ ... }"})
               </code>
             </div>
 
@@ -216,7 +208,7 @@ export function Overview() {
               </p>
 
               <code className="tool-code">
-                POST /api/v1/documents/extract
+                db.pdfToJson(file)
               </code>
             </div>
 
@@ -242,8 +234,8 @@ export function Overview() {
               <div>
                 <strong>Create an API key</strong>
                 <p>
-                  Generate a key pair in the console. Send it as
-                  <code>x-api-key</code> and <code>x-api-secret</code>.
+                  Generate a key pair in the console and pass it to
+                  <code>DocuBridge.create()</code>.
                 </p>
               </div>
             </li>
@@ -253,8 +245,9 @@ export function Overview() {
               <div>
                 <strong>Send your key-value data</strong>
                 <p>
-                  Post a JSON body for a new PDF, or upload a PDF to
-                  extract structured pairs from it.
+                  Call <code>jsonToPdf()</code> for a new document, or{" "}
+                  <code>pdfToJson()</code> to extract pairs from an
+                  existing PDF.
                 </p>
               </div>
             </li>
@@ -276,7 +269,7 @@ export function Overview() {
           <span className="eyebrow">Quickstart</span>
           <h2 className="section-title">First request</h2>
           <p className="section-sub">
-            Replace the key headers with the pair generated in{" "}
+            Create the client with the pair generated in{" "}
             <Link to="/keys">API keys</Link>.
           </p>
 
@@ -287,7 +280,7 @@ export function Overview() {
       <p className="footer-note">
         Prototype environment · key management is intentionally open in
         this console. See the{" "}
-        <Link to="/docs">API reference</Link> before production use.
+        <Link to="/docs">SDK guide</Link> before production use.
       </p>
     </div>
   );

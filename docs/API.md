@@ -180,6 +180,37 @@ curl -b cookies.txt -X DELETE \
   "http://localhost:5000/api/v1/keys/db_live_9f3c1a7b2d4e6f8a0b1c2d3e"
 ```
 
+### Verify a key pair
+
+`GET /api/v1/auth/key`
+
+Checks the `x-api-key` / `x-api-secret` pair and returns its summary.
+This is what the SDK's `DocuBridge.create()` calls before resolving.
+
+```bash
+curl "http://localhost:5000/api/v1/auth/key" \
+  -H "x-api-key: db_live_your_key_id" \
+  -H "x-api-secret: dbsk_your_secret"
+```
+
+```json
+{
+  "success": true,
+  "key": {
+    "keyId": "db_live_9f3c1a7b2d4e6f8a0b1c2d3e",
+    "name": "Finance Ops",
+    "createdAt": "2026-12-02T09:14:00.000Z",
+    "lastUsedAt": "2026-12-02T11:45:10.000Z",
+    "revokedAt": null
+  }
+}
+```
+
+Returns `401 MISSING_CREDENTIALS`, `401 INVALID_CREDENTIALS`,
+`403 KEY_REVOKED`, or `503 AUTH_UNAVAILABLE` like the document
+endpoints. When `API_KEY_AUTH_ENABLED=false`, the endpoint responds
+`200` with `"key": null`.
+
 ---
 
 ## Generate PDF from JSON

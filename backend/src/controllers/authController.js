@@ -134,3 +134,10 @@ export const me = async (req, res, next) => {
     return next(error);
   }
 };
+
+export const keyInfo = (req, res) => {
+  return res.status(200).json({
+    success: true,
+    key: req.apiKey ?? null
+  });
+};

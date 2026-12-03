@@ -259,6 +259,37 @@ paths:
         "503":
           $ref: "#/components/responses/Unavailable"
 
+  /api/v1/auth/key:
+    get:
+      tags: [API keys]
+      summary: Verify an API key pair
+      description: |
+        Checks the key pair sent in `x-api-key` and `x-api-secret` and
+        returns its summary. Used by the SDK before the first request.
+      security:
+        - ApiKeyId: []
+          ApiKeySecret: []
+      responses:
+        "200":
+          description: Key pair is valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  key:
+                    allOf:
+                      - $ref: "#/components/schemas/ApiKeySummary"
+                    nullable: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
   /api/v1/documents/generate:
     post:
       tags: [Documents]
