@@ -1,0 +1,21 @@
+{
+  "name": "docubridge-client",
+  "version": "1.0.0",
+  "description": "JavaScript client for the DocuBridge PDF API",
+  "type": "module",
+  "main": "./docubridge.mjs",
+  "types": "./docubridge.d.ts",
+  "exports": {
+    ".": {
+      "types": "./docubridge.d.ts",
+      "import": "./docubridge.mjs"
+    }
+  },
+  "files": [
+    "docubridge.mjs",
+    "docubridge.d.ts"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

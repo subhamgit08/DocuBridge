@@ -1,0 +1,582 @@
+openapi: 3.0.3
+info:
+  title: DocuBridge API
+  version: 1.0.0
+  description: |
+    Generate formatted PDFs from JSON key-value data and extract
+    key-value pairs from PDFs (digital or scanned).
+
+    Accounts sign up or log in to receive an httpOnly `db_session`
+    cookie; key management requires that session. Document endpoints
+    use an API key pair (`x-api-key` / `x-api-secret`) created from the
+    signed-in account. Key enforcement is controlled by
+    `API_KEY_AUTH_ENABLED` on the server.
+servers:
+  - url: http://localhost:5000
+    description: Local development
+
+tags:
+  - name: Accounts
+    description: User signup, login and sessions
+  - name: Documents
+    description: PDF generation and extraction
+  - name: API keys
+    description: Key pair management (session required)
+  - name: Health
+    description: Service health
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: API is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: DocuBridge API is running
+
+  /api/v1/auth/signup:
+    post:
+      tags: [Accounts]
+      summary: Create an account
+      description: |
+        Creates a user and starts a session. The response sets the
+        httpOnly `db_session` cookie (7 days by default).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "201":
+          description: Account created and signed in
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: httpOnly `db_session` cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/auth/login:
+    post:
+      tags: [Accounts]
+      summary: Sign in
+      description: Verifies credentials and starts a new session.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: httpOnly `db_session` cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Accounts]
+      summary: Sign out
+      description: Deletes the current session and clears the cookie.
+      security: []
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/me:
+    get:
+      tags: [Accounts]
+      summary: Current account
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Signed-in user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/keys:
+    post:
+      tags: [API keys]
+      summary: Create an API key pair
+      description: |
+        Creates a key pair owned by the signed-in account. Returns the
+        secret exactly once. Only a SHA-256 hash is stored.
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                  example: Finance Ops
+      responses:
+        "201":
+          description: Key pair created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  key:
+                    allOf:
+                      - $ref: "#/components/schemas/ApiKeySummary"
+                      - type: object
+                        required: [secret]
+                        properties:
+                          secret:
+                            type: string
+                            example: dbsk_Kt9n2vQpLx8R...Zr4Q
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+    get:
+      tags: [API keys]
+      summary: List API keys
+      description: |
+        Lists keys owned by the signed-in account. Secrets are never
+        included in responses.
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Keys owned by the signed-in account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  keys:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ApiKeySummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/keys/{keyId}:
+    delete:
+      tags: [API keys]
+      summary: Revoke an API key
+      description: Revokes one of the signed-in account's keys.
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: keyId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: db_live_9f3c1a7b2d4e6f8a0b1c2d3e
+      responses:
+        "200":
+          description: Key revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  key:
+                    $ref: "#/components/schemas/ApiKeySummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/documents/generate:
+    post:
+      tags: [Documents]
+      summary: Generate a PDF from key-value data
+      security:
+        - ApiKeyId: []
+          ApiKeySecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateRequest"
+            example:
+              document:
+                companyName: Northwind Finance
+                title: Vendor Payment Summary
+                subtitle: Accounts payable · Q4 2026
+                footerText: Confidential
+              data:
+                - key: Invoice No
+                  value: INV-2026-0042
+                - key: Vendor
+                  value: Northwind Supply Co.
+                - key: Amount
+                  value: "128450.00"
+      responses:
+        "200":
+          description: Generated PDF file
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: Attachment filename, e.g. `attachment; filename="c3f7....pdf"`
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/documents/extract:
+    post:
+      tags: [Documents]
+      summary: Extract key-value pairs from a PDF
+      security:
+        - ApiKeyId: []
+          ApiKeySecret: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [pdf]
+              properties:
+                pdf:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Extracted pairs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  result:
+                    $ref: "#/components/schemas/ExtractionResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: db_session
+      description: |
+        httpOnly session cookie set by signup or login. Required for
+        account and key-management endpoints.
+    ApiKeyId:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Public key identifier.
+    ApiKeySecret:
+      type: apiKey
+      in: header
+      name: x-api-secret
+      description: Secret half of the key pair.
+
+  schemas:
+    SignupRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Finance Ops
+        email:
+          type: string
+          format: email
+          example: ops@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          format: password
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: ops@example.com
+        password:
+          type: string
+          format: password
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 6b10539d51b14f42b30683e2
+        name:
+          type: string
+          example: Finance Ops
+        email:
+          type: string
+          format: email
+          example: ops@example.com
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        apiKeyCount:
+          type: integer
+          description: Active (non-revoked) keys; included on `/auth/me`.
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    ApiKeySummary:
+      type: object
+      properties:
+        keyId:
+          type: string
+          example: db_live_9f3c1a7b2d4e6f8a0b1c2d3e
+        name:
+          type: string
+          example: Finance Ops
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+          nullable: true
+        revokedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    GenerateRequest:
+      type: object
+      required: [document, data]
+      properties:
+        document:
+          type: object
+          required: [companyName, title]
+          properties:
+            companyName:
+              type: string
+              maxLength: 150
+            title:
+              type: string
+              maxLength: 150
+            subtitle:
+              type: string
+              maxLength: 200
+            footerText:
+              type: string
+              maxLength: 300
+        data:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [key, value]
+            properties:
+              key:
+                type: string
+                minLength: 1
+                maxLength: 200
+              value:
+                oneOf:
+                  - type: string
+                  - type: number
+                  - type: boolean
+
+    ExtractionResult:
+      type: object
+      properties:
+        extractionMethod:
+          type: string
+          enum: [pdf-text, ocr, mixed]
+        totalPages:
+          type: integer
+        totalPairs:
+          type: integer
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              value:
+                type: string
+              pageNumber:
+                type: integer
+              confidence:
+                type: number
+                minimum: 0
+                maximum: 1
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        code:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: API key revoked
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: An account with this email already exists
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooLarge:
+      description: Uploaded PDF exceeds 15 MB
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unavailable:
+      description: MongoDB or key service unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
