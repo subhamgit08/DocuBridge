@@ -25,7 +25,30 @@ const config = {
     60 *
     1000,
 
-  corsOrigin: process.env.CORS_ORIGIN?.trim() || "*"
+  corsOrigin: process.env.CORS_ORIGIN?.trim() || "*",
+
+  // Where the browser app lives; used for OAuth callbacks.
+  frontendUrl: (
+    process.env.FRONTEND_URL?.trim() || "http://localhost:5173"
+  ).replace(/\/+$/, ""),
+
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID?.trim() || "",
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || "",
+    redirectUri:
+      process.env.GOOGLE_REDIRECT_URI?.trim() ||
+      "http://localhost:5000/api/v1/auth/google/callback"
+  },
+
+  // One-time password lifetime for password resets.
+  passwordResetTtlMs:
+    (Number(process.env.PASSWORD_RESET_TTL_MINUTES) > 0
+      ? Number(process.env.PASSWORD_RESET_TTL_MINUTES)
+      : 10) *
+    60 *
+    1000,
+
+  passwordResetMaxAttempts: 5
 };
 
 export default config;

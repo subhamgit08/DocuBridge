@@ -14,6 +14,11 @@ const startServer = async () => {
  Port        : ${config.port}
  URL         : http://localhost:${config.port}
  API keys    : ${config.apiKeyAuthEnabled ? "required" : "not enforced"}
+ Google OAuth: ${
+   config.google.clientId && config.google.clientSecret
+     ? "enabled"
+     : "not configured"
+ }
 =================================
     `);
   });

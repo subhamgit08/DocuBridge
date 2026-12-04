@@ -132,9 +132,9 @@ errors and key rotation — is in the [user guide](docs/USER_GUIDE.md).
 
 ## How authentication works
 
-1. Open **Sign in** in the console and create an account (or log in).
-   The API sets an httpOnly `db_session` cookie; sessions last 7 days
-   and are stored in MongoDB.
+1. Open **Sign in** in the console and create an account, log in, or
+   continue with Google. The API sets an httpOnly `db_session` cookie;
+   sessions last 7 days and are stored in MongoDB.
 2. Go to **API keys** and create a key pair for that account. Keys are
    scoped to the signed-in user.
 3. Copy the secret — it is shown once. The console stores the active
@@ -150,20 +150,28 @@ With `API_KEY_AUTH_ENABLED=true` (the repo default), document endpoints
 reject requests without a valid key pair. Accounts and key management
 always require MongoDB.
 
+Google sign-in appears on the login screen once
+`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are set on the backend and
+the process is restarted. Password reset uses a six-digit code instead
+of email: the code is returned by the API and shown in an on-page
+alert (no SMTP is used, so this is demo-only).
+
 > This is a prototype: sessions are cookie-based and single-factor.
-> Add email verification, password reset, login rate limiting, TLS and
-> a CSRF strategy before production.
+> Add email verification, login rate limiting, TLS and a CSRF strategy
+> before production.
 
 ## Feature checklist
 
 - [x] JSON → PDF generation with pagination, headers and footers
 - [x] PDF → JSON extraction (text layer + OCR fallback)
 - [x] User signup/login, scrypt password hashing, Mongo-backed sessions
+- [x] Google OAuth sign-in and one-time-code password reset
 - [x] Per-user key/secret creation, listing, revocation, auth middleware
 - [x] MongoDB persistence (leave `MONGODB_URI` for the operator)
 - [x] React console to test both directions and manage keys
+- [x] Light/dark theme toggle in the console
 - [x] In-app docs + OpenAPI contract for implementers
-- [ ] Email verification, password reset, rate limiting (production follow-up)
+- [ ] Email verification and login rate limiting (production follow-up)
 
 ## Documentation
 

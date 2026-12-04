@@ -4,20 +4,51 @@ import {
   Link,
   Navigate,
   useLocation,
-  useNavigate
+  useNavigate,
+  useSearchParams
 } from "react-router-dom";
 
 import { Alert } from "../components/Alert";
+import type { AlertTone } from "../components/Alert";
+import { GoogleMark } from "../components/GoogleMark";
 import { Icon } from "../components/icons";
+import { googleAuthUrl } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { describeRequestError } from "../lib/errors";
 
 type Mode = "login" | "signup";
 
+const OAUTH_ALERTS: Record<
+  string,
+  { tone: AlertTone; title: string; body: string }
+> = {
+  unavailable: {
+    tone: "warning",
+    title: "Google sign-in unavailable",
+    body: "Google OAuth is not configured on the server yet. Use email and password, or add Google credentials to the backend .env file."
+  },
+  denied: {
+    tone: "info",
+    title: "Google sign-in cancelled",
+    body: "You can try again or sign in with your email."
+  },
+  unverified: {
+    tone: "danger",
+    title: "Email not verified",
+    body: "Google did not report a verified email for this account."
+  },
+  failed: {
+    tone: "danger",
+    title: "Google sign-in failed",
+    body: "We could not complete the Google sign-in. Please try again."
+  }
+};
+
 export function Login() {
   const { user, status, login, signup } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
@@ -25,6 +56,10 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const oauthAlert =
+    OAUTH_ALERTS[searchParams.get("oauth") ?? ""] ?? null;
+  const resetDone = searchParams.get("reset") === "success";
 
   const redirectTo =
     (location.state as { from?: string } | null)?.from ?? "/keys";
@@ -89,6 +124,18 @@ export function Login() {
           </p>
         </div>
 
+        {oauthAlert ? (
+          <Alert tone={oauthAlert.tone} title={oauthAlert.title}>
+            {oauthAlert.body}
+          </Alert>
+        ) : null}
+
+        {resetDone ? (
+          <Alert tone="success" title="Password updated">
+            Sign in with your new password.
+          </Alert>
+        ) : null}
+
         <div className="auth-tabs" role="tablist" aria-label="Mode">
           <button
             type="button"
@@ -113,6 +160,15 @@ export function Login() {
             Create account
           </button>
         </div>
+
+        <a
+          className="btn btn-google btn-block"
+          href={googleAuthUrl(redirectTo)}
+        >
+          <GoogleMark size={17} />
+          Continue with Google
+        </a>
+        <div className="auth-divider">or use your email</div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === "signup" ? (
@@ -147,7 +203,14 @@ export function Login() {
           </div>
 
           <div className="field">
-            <label htmlFor="auth-password">Password</label>
+            <div className="field-label-row">
+              <label htmlFor="auth-password">Password</label>
+              {mode === "login" ? (
+                <Link className="auth-link" to="/forgot-password">
+                  Forgot password?
+                </Link>
+              ) : null}
+            </div>
             <input
               id="auth-password"
               className="input"

@@ -50,12 +50,42 @@ DocuBridge uses two layers of auth:
 | `POST` | `/api/v1/auth/signup` | Create an account and start a session |
 | `POST` | `/api/v1/auth/login` | Sign in and start a session |
 | `POST` | `/api/v1/auth/logout` | End the current session |
+| `POST` | `/api/v1/auth/forgot-password` | Generate a one-time password reset code |
+| `POST` | `/api/v1/auth/reset-password` | Set a new password using email + code |
+| `GET` | `/api/v1/auth/providers` | Enabled OAuth providers (`google`) |
+| `GET` | `/api/v1/auth/google` | Start Google OAuth (browser redirect) |
+| `GET` | `/api/v1/auth/google/callback` | Google OAuth callback |
 | `GET` | `/api/v1/auth/me` | Current account (session required) |
 
 Signup and login set an httpOnly `db_session` cookie. Sessions last 7
 days by default (`SESSION_TTL_DAYS`) and expire automatically via a
 MongoDB TTL index. Passwords are hashed with scrypt and are never
 returned. Every account can only see and manage its own keys.
+
+Google sign-in uses the authorization-code flow and is enabled by
+setting `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
+`GOOGLE_REDIRECT_URI`. Accounts are matched by verified Google email
+and linked on first sign-in.
+
+Password reset uses a six-digit one-time code. Codes are hashed at
+rest, expire after `PASSWORD_RESET_TTL_MINUTES` (default 10), allow
+five attempts and are single-use. A successful reset signs out every
+existing session. This prototype does not send email: when the account
+exists, `forgot-password` returns the code as `otp` and the console
+shows it in an alert. That is convenient for demos but insecure for
+production — wire up a real email provider before shipping.
+
+```bash
+curl -X POST "http://localhost:5000/api/v1/auth/forgot-password" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ops@example.com"}'
+
+# {"success":true,"otp":"123456","expiresInMinutes":10,...}
+
+curl -X POST "http://localhost:5000/api/v1/auth/reset-password" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ops@example.com","otp":"123456","password":"a-new-long-password"}'
+```
 
 ```bash
 curl -c cookies.txt -X POST "http://localhost:5000/api/v1/auth/signup" \

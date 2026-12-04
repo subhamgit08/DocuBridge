@@ -7,6 +7,11 @@ import {
 } from "../services/authService.js";
 
 import {
+  createPasswordReset,
+  resetPasswordWithOtp
+} from "../services/passwordResetService.js";
+
+import {
   endSession,
   startSession
 } from "../services/sessionService.js";
@@ -36,6 +41,27 @@ const loginSchema = z.object({
   password: z
     .string()
     .min(1, "Password is required")
+    .max(128, "Password must be 128 characters or fewer")
+});
+
+const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .max(254, "Email must be 254 characters or fewer")
+    .regex(emailPattern, "Enter a valid email address")
+});
+
+const resetPasswordSchema = z.object({
+  email: z
+    .string()
+    .max(254, "Email must be 254 characters or fewer")
+    .regex(emailPattern, "Enter a valid email address"),
+  otp: z
+    .string()
+    .regex(/^\d{6}$/, "Reset code must be six digits"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
     .max(128, "Password must be 128 characters or fewer")
 });
 
@@ -100,6 +126,83 @@ export const login = async (req, res, next) => {
       success: true,
       message: "Signed in",
       user
+    });
+
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const validation = forgotPasswordSchema.safeParse(
+      normalizeBody(req.body)
+    );
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid email address",
+        errors: validation.error.issues
+      });
+    }
+
+    const reset = await createPasswordReset(validation.data.email);
+
+    if (!reset) {
+      // Same shape as a real request so the endpoint cannot be used
+      // to find out which emails have accounts.
+      return res.status(200).json({
+        success: true,
+        message:
+          "If an account exists for that email, a reset code is available."
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Reset code generated. It expires in ${reset.expiresInMinutes} minutes.`,
+      // Demo only: without email delivery the code is returned to the
+      // requester and shown in an alert by the console.
+      otp: reset.otp,
+      expiresInMinutes: reset.expiresInMinutes
+    });
+
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const validation = resetPasswordSchema.safeParse({
+      email:
+        typeof req.body?.email === "string"
+          ? req.body.email.trim().toLowerCase()
+          : "",
+      otp:
+        typeof req.body?.otp === "string"
+          ? req.body.otp.trim()
+          : "",
+      password:
+        typeof req.body?.password === "string"
+          ? req.body.password
+          : ""
+    });
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid password reset request",
+        errors: validation.error.issues
+      });
+    }
+
+    await resetPasswordWithOtp(validation.data);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password updated. Sign in with your new password."
     });
 
   } catch (error) {

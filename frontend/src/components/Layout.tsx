@@ -7,6 +7,7 @@ import type { HealthStatus } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCredentials } from "../lib/credentials";
 import { maskKeyId } from "../lib/format";
+import { useTheme } from "../lib/theme";
 import { Icon } from "./icons";
 import type { IconName } from "./icons";
 
@@ -41,6 +42,8 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
 const PAGE_TITLES: Record<string, string> = {
   "/": "Overview",
   "/login": "Sign in",
+  "/forgot-password": "Reset password",
+  "/reset-password": "New password",
   "/keys": "API keys",
   "/generate": "Generate PDF",
   "/extract": "Extract data",
@@ -51,6 +54,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { credentials } = useCredentials();
   const { user, status: authStatus, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -195,6 +199,24 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="topbar-right">
+            <button
+              type="button"
+              className="icon-btn theme-toggle"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark"
+                  ? "Switch to light theme"
+                  : "Switch to dark theme"
+              }
+              title={
+                theme === "dark"
+                  ? "Switch to light theme"
+                  : "Switch to dark theme"
+              }
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+            </button>
+
             <span
               className={
                 health === null

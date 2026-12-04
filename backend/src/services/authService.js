@@ -91,6 +91,63 @@ export const authenticateUser = async ({ email, password }) => {
   return toPublicUser(user);
 };
 
+export const authenticateGoogleUser = async ({
+  googleId,
+  email,
+  name
+}) => {
+  assertAuthStoreAvailable();
+
+  let user = await User.findOne({
+    $or: [{ googleId }, { email }]
+  });
+
+  if (!user) {
+    const displayName =
+      (name || email.split("@")[0] || "DocuBridge user")
+        .trim()
+        .slice(0, 80) || "DocuBridge user";
+
+    try {
+      user = await User.create({
+        name: displayName,
+        email,
+        googleId
+      });
+    } catch (error) {
+      if (error?.code !== 11000) {
+        throw error;
+      }
+
+      // A concurrent sign-in may have created the account first.
+      user = await User.findOne({
+        $or: [{ googleId }, { email }]
+      });
+
+      if (!user) {
+        throw error;
+      }
+    }
+  }
+
+  if (user.googleId && user.googleId !== googleId) {
+    throw createServiceError(
+      "This email is already linked to a different Google account",
+      409,
+      "GOOGLE_ACCOUNT_MISMATCH"
+    );
+  }
+
+  if (!user.googleId) {
+    user.googleId = googleId;
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save();
+
+  return toPublicUser(user);
+};
+
 export const getPublicUser = async (userId) => {
   assertAuthStoreAvailable();
 

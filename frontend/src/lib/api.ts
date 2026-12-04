@@ -359,3 +359,76 @@ export const logOut = async (): Promise<void> => {
     throw await toApiError(response);
   }
 };
+
+export const googleAuthUrl = (redirect?: string): string =>
+  `${API_BASE}/api/v1/auth/google${
+    redirect ? `?redirect=${encodeURIComponent(redirect)}` : ""
+  }`;
+
+export type PasswordResetRequest = {
+  message: string;
+  otp?: string;
+  expiresInMinutes?: number;
+};
+
+export const requestPasswordReset = async (
+  email: string
+): Promise<PasswordResetRequest> => {
+  const response = await fetch(
+    `${API_BASE}/api/v1/auth/forgot-password`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ email })
+    }
+  );
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  const body = asRecord(await parseJson(response));
+
+  return {
+    message:
+      typeof body?.message === "string"
+        ? body.message
+        : "If an account exists for that email, a reset code is available.",
+    otp: typeof body?.otp === "string" ? body.otp : undefined,
+    expiresInMinutes:
+      typeof body?.expiresInMinutes === "number"
+        ? body.expiresInMinutes
+        : undefined
+  };
+};
+
+export const resetPassword = async (
+  email: string,
+  otp: string,
+  password: string
+): Promise<string> => {
+  const response = await fetch(
+    `${API_BASE}/api/v1/auth/reset-password`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ email, otp, password })
+    }
+  );
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  const body = asRecord(await parseJson(response));
+
+  return typeof body?.message === "string"
+    ? body.message
+    : "Password updated. Sign in with your new password.";
+};

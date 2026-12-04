@@ -32,6 +32,20 @@ export const describeRequestError = (
       };
     }
 
+    if (error.status === 400 && error.code === "INVALID_RESET_OTP") {
+      return {
+        title: "Reset code not accepted",
+        detail: `${error.message}. Request a new code.`
+      };
+    }
+
+    if (error.status === 429) {
+      return {
+        title: "Too many attempts",
+        detail: `${error.message}.`
+      };
+    }
+
     if (error.status === 401) {
       return {
         title: "API key required",
@@ -50,7 +64,7 @@ export const describeRequestError = (
 
     if (error.status === 503) {
       return {
-        title: "API key service unavailable",
+        title: "Service unavailable",
         detail: error.message,
         auth: true
       };

@@ -19,10 +19,18 @@ const userSchema = new mongoose.Schema(
     },
 
     // Only the scrypt salt + hash is stored, never the raw password.
+    // Accounts created through Google start without a password.
     passwordHash: {
       type: String,
-      required: true,
+      default: null,
       select: false
+    },
+
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true
     },
 
     apiKeys: [
