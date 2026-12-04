@@ -44,6 +44,7 @@ export const analyzePages = (pages) => {
     pageNumber: page.pageNumber,
     width: page.width,
     height: page.height,
+    elements: page.elements,
     rows: groupElementsIntoRows(page.elements)
   }));
 };

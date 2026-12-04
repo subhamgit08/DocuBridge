@@ -63,14 +63,17 @@
 
 import fs from "fs";
 import path from "path";
-import { fileURLToPath, pathToFileURL } from "url";
+import { createRequire } from "module";
+import { pathToFileURL } from "url";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 
-const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 
-const standardFontDataPath = path.resolve(
-  currentDirectory,
-  "../../../../node_modules/pdfjs-dist/standard_fonts"
+// Resolve pdfjs-dist wherever it is installed (backend/node_modules locally
+// or on the host), so standard fonts work in every environment.
+const standardFontDataPath = path.join(
+  path.dirname(require.resolve("pdfjs-dist/package.json")),
+  "standard_fonts"
 );
 
 // Convert the Windows/Linux filesystem path into a valid file URL.

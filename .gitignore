@@ -1,0 +1,68 @@
+# =========================================================
+# Secrets — never commit these
+# =========================================================
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cert
+secrets/
+
+# =========================================================
+# Dependencies
+# =========================================================
+node_modules/
+
+# =========================================================
+# Build output
+# =========================================================
+dist/
+dist-ssr/
+build/
+.next/
+coverage/
+*.tsbuildinfo
+
+# =========================================================
+# Runtime data (uploaded + generated PDFs, temp files)
+# =========================================================
+backend/storage/
+backend/storage/uploads/
+backend/storage/generated/
+*.log
+logs/
+.cache/
+
+# =========================================================
+# Local databases
+# =========================================================
+*.sqlite
+*.sqlite3
+*.db
+
+# =========================================================
+# npm package archives created by `npm pack`
+# =========================================================
+sdk/*.tgz
+
+# =========================================================
+# Editor / OS files
+# =========================================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# =========================================================
+# Local-only test harness
+# (the folder is safe to publish once its .env is ignored;
+#  uncomment the next line to keep it out of GitHub entirely)
+# =========================================================
+test/
